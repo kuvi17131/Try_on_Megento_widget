@@ -1,0 +1,10 @@
+auth.json
+env.php
+*.key
+*.pem
+*.log
+.DS_Store
+Thumbs.db
+vendor/
+generated/
+var/

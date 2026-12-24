@@ -1,0 +1,98 @@
+<?php
+/** @var \VirtualTryOn\FashionAI\Block\Adminhtml\ProductToggle $block */
+$tryonMap = $block->getProductTryonMap();
+?>
+<script>
+require(['jquery'], function ($) {
+    'use strict';
+
+    const modal = document.getElementById('kcmProductModal');
+    if (!modal) {
+        // On native Catalog -> Products -> Add/Edit, Magento renders product_form.xml checkbox natively.
+        return;
+    }
+
+    const tryonMap = <?= json_encode($tryonMap) ?>;
+    const toggleUrl = <?= json_encode($block->getToggleUrl()) ?>;
+    const formKey = window.FORM_KEY || <?= json_encode($block->getFormKey()) ?>;
+    const form = modal.querySelector('form');
+    if (!form || document.getElementById('vto_enable_cb')) {
+        return;
+    }
+
+    // Inject "Enable for Try_on" checkbox directly inside the Add / Edit Product modal form
+    const box = document.createElement('div');
+    box.style.cssText = 'display:flex;align-items:center;gap:10px;padding:12px 14px;background:#FAF8F5;border:1px solid #DECDB8;border-radius:6px;margin-bottom:14px;';
+    box.innerHTML =
+        '<input type="checkbox" id="vto_enable_cb" value="1" style="width:18px;height:18px;accent-color:#8B5E3C;cursor:pointer;flex-shrink:0;"/>' +
+        '<div>' +
+            '<label for="vto_enable_cb" style="margin:0;cursor:pointer;font-size:13px;font-weight:600;color:#1A1918;">Enable for Try_on</label>' +
+            '<div style="font-size:11.5px;color:#5F5952;">When checked, this product shows the Try_on button on the storefront product page.</div>' +
+        '</div>';
+
+    const actions = form.querySelector('.kcm-actions');
+    if (actions && actions.parentNode) {
+        actions.parentNode.insertBefore(box, actions);
+    } else {
+        form.appendChild(box);
+    }
+
+    const cb = document.getElementById('vto_enable_cb');
+    const idInput = document.getElementById('kp_id');
+
+    // Sync checkbox state whenever the Edit / Add Product modal opens
+    function syncCheckbox() {
+        const pid = idInput ? String(idInput.value || '') : '';
+        cb.checked = pid !== '' && tryonMap[pid] === 1;
+    }
+
+    const observer = new MutationObserver(function () {
+        if (modal.classList.contains('open')) {
+            setTimeout(syncCheckbox, 0);
+        }
+    });
+    observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+
+    // Save immediately on checkbox change for existing products
+    cb.addEventListener('change', function () {
+        const pid = idInput ? String(idInput.value || '') : '';
+        if (!pid) {
+            // For brand-new unsaved products, keep flag queued until created
+            sessionStorage.setItem('vto_pending_new_tryon', cb.checked ? '1' : '0');
+            return;
+        }
+        const enabled = cb.checked ? 1 : 0;
+        tryonMap[pid] = enabled;
+        $.ajax({
+            url: toggleUrl,
+            type: 'POST',
+            dataType: 'json',
+            data: { form_key: formKey, product_id: pid, enabled: enabled }
+        }).fail(function () {
+            cb.checked = !enabled;
+            tryonMap[pid] = cb.checked ? 1 : 0;
+            alert('Could not save Try_on setting. Please try again.');
+        });
+    });
+
+    // If a new product was just saved with "Enable for Try_on" checked, apply it automatically after redirect
+    const pendingFlag = sessionStorage.getItem('vto_pending_new_tryon');
+    if (pendingFlag === '1') {
+        sessionStorage.removeItem('vto_pending_new_tryon');
+        const newestBtn = document.querySelector('button[onclick*="kcmOpenProduct("]');
+        if (newestBtn) {
+            const m = String(newestBtn.getAttribute('onclick') || '').match(/"id":(\d+)/);
+            if (m && m[1]) {
+                const newPid = m[1];
+                tryonMap[newPid] = 1;
+                $.ajax({
+                    url: toggleUrl,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: { form_key: formKey, product_id: newPid, enabled: 1 }
+                });
+            }
+        }
+    }
+});
+</script>
