@@ -6,7 +6,7 @@ namespace VirtualTryOn\FashionAI\Api;
 interface RecommendationManagementInterface
 {
     /**
-     * Recommend compatible products from the Magento catalogue.
+     * Recommend compatible / related products from the Magento catalogue.
      *
      * @param string $modelCategory
      * @param string|null $occasion
@@ -16,6 +16,7 @@ interface RecommendationManagementInterface
      * @param string|null $sizePreference
      * @param string|null $productCategory
      * @param string|null $sessionToken
+     * @param int|null $currentProductId
      * @return mixed[]
      */
     public function recommend(
@@ -26,6 +27,7 @@ interface RecommendationManagementInterface
         ?string $stylePreference = null,
         ?string $sizePreference = null,
         ?string $productCategory = null,
-        ?string $sessionToken = null
+        ?string $sessionToken = null,
+        ?int $currentProductId = null
     ): array;
 }

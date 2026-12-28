@@ -9,23 +9,25 @@ use VirtualTryOn\FashionAI\Api\Data\TryonResultInterface;
 interface TryonManagementInterface
 {
     /**
-     * Initiate an asynchronous virtual try-on job after full server-side verification.
+     * Initiate a virtual try-on job after full server-side verification.
      *
      * @param int $productId
      * @param string $sessionToken
      * @param string $modelCategory
      * @param string|null $selectedSize
+     * @param string|null $selectedColor
      * @return TryonJobInterface
      */
     public function startTryon(
         int $productId,
         string $sessionToken,
         string $modelCategory,
-        ?string $selectedSize = null
+        ?string $selectedSize = null,
+        ?string $selectedColor = null
     ): TryonJobInterface;
 
     /**
-     * Retrieve status of an asynchronous virtual try-on job.
+     * Retrieve status of a virtual try-on job.
      *
      * @param string $jobId
      * @return TryonJobInterface

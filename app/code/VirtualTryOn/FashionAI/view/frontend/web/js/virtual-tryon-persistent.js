@@ -84,5 +84,21 @@ define(['jquery'], function ($) {
                 $list.html('<p style="padding:12px 0;color:#b42318;">Unable to load recommendations right now.</p>');
             });
         });
+
+        // Accessibility: Escape to close + focus return to launcher
+        $(document).off('keydown.vtoGlobal').on('keydown.vtoGlobal', function (e) {
+            if (e.key === 'Escape' && $drawer.hasClass('is-open')) {
+                $drawer.removeClass('is-open').attr('aria-hidden', 'true');
+                $('#vto-floating-launcher').trigger('focus');
+            }
+        });
+        $('#vto-floating-launcher').off('click.vtoFocus').on('click.vtoFocus', function () {
+            if ($drawer.hasClass('is-open')) {
+                setTimeout(function () { $('#vto-global-close').trigger('focus'); }, 60);
+            }
+        });
+        $('#vto-global-close').off('click.vtoFocus').on('click.vtoFocus', function () {
+            $('#vto-floating-launcher').trigger('focus');
+        });
     };
 });

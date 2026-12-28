@@ -14,6 +14,12 @@ class Config
     private const XML_PATH_ALLOWED_FORMATS = 'virtual_tryon/general/allowed_formats';
     private const XML_PATH_RETENTION_HOURS = 'virtual_tryon/general/retention_hours';
     private const XML_PATH_REQUIRE_CONSENT = 'virtual_tryon/general/require_explicit_consent';
+
+    private const XML_PATH_PR_ENABLED = 'virtual_tryon/photoroom/enabled';
+    private const XML_PATH_PR_ENDPOINT = 'virtual_tryon/photoroom/endpoint';
+    private const XML_PATH_PR_API_KEY = 'virtual_tryon/photoroom/api_key';
+    private const XML_PATH_PR_TIMEOUT = 'virtual_tryon/photoroom/timeout_seconds';
+
     private const XML_PATH_AI_BASE_URL = 'virtual_tryon/ai_service/base_url';
     private const XML_PATH_AI_TOKEN = 'virtual_tryon/ai_service/api_token';
     private const XML_PATH_AI_TIMEOUT = 'virtual_tryon/ai_service/timeout_seconds';
@@ -57,6 +63,35 @@ class Config
     public function isExplicitConsentRequired(?int $storeId = null): bool
     {
         return $this->scopeConfig->isSetFlag(self::XML_PATH_REQUIRE_CONSENT, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    public function isPhotoroomEnabled(): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_PATH_PR_ENABLED) && $this->getPhotoroomApiKey() !== '';
+    }
+
+    public function getPhotoroomEndpoint(): string
+    {
+        $url = trim((string)$this->scopeConfig->getValue(self::XML_PATH_PR_ENDPOINT));
+        return $url !== '' ? $url : 'https://image-api.photoroom.com/v2/edit';
+    }
+
+    public function getPhotoroomApiKey(): string
+    {
+        $raw = trim((string)$this->scopeConfig->getValue(self::XML_PATH_PR_API_KEY));
+        if ($raw === '') {
+            return '';
+        }
+        if (preg_match('/^\d+:\d+:/', $raw)) {
+            return trim($this->encryptor->decrypt($raw));
+        }
+        return $raw;
+    }
+
+    public function getPhotoroomTimeoutSeconds(): int
+    {
+        $val = (int)$this->scopeConfig->getValue(self::XML_PATH_PR_TIMEOUT);
+        return $val > 0 ? max(15, $val) : 90;
     }
 
     public function getAiServiceBaseUrl(): string

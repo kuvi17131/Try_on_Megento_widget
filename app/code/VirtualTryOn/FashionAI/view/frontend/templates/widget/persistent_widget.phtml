@@ -10,12 +10,14 @@ if (!$block->isModuleEnabled()) {
     <button type="button"
             id="vto-floating-launcher"
             class="vto-floating-launcher"
-            aria-label="<?= $block->escapeHtmlAttr(__('Open Try_on')) ?>">
-        <span class="vto-btn-badge">AI</span>
+            aria-label="<?= $block->escapeHtmlAttr(__('Open Try_on Virtual Fitting Room')) ?>">
+        <svg class="vto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+        </svg>
         <span><?= $block->escapeHtml(__('Try_on')) ?></span>
     </button>
 
-    <div id="vto-global-drawer" class="vto-modal" aria-hidden="true" role="dialog" aria-labelledby="vto-global-title">
+    <div id="vto-global-drawer" class="vto-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="vto-global-title">
         <div class="vto-modal-backdrop"></div>
         <div class="vto-modal-dialog">
             <header class="vto-modal-header">
@@ -23,25 +25,25 @@ if (!$block->isModuleEnabled()) {
                     <h2 id="vto-global-title" class="vto-brand-title">Try_on</h2>
                     <span class="vto-brand-tagline"><?= $block->escapeHtml(__('Virtual Fitting Room')) ?></span>
                 </div>
-                <button type="button" id="vto-global-close" class="vto-close-btn" aria-label="<?= $block->escapeHtmlAttr(__('Close')) ?>">&times;</button>
+                <button type="button" id="vto-global-close" class="vto-close-btn" aria-label="<?= $block->escapeHtmlAttr(__('Close Virtual Fitting Room')) ?>">&times;</button>
             </header>
             <div class="vto-modal-body">
                 <p class="vto-guide">
-                    <?= $block->escapeHtml(__('Filter products directly from the store catalogue and open any eligible product page to start Try_on.')) ?>
+                    <?= $block->escapeHtml(__('Explore Try_on-ready pieces from the catalogue. Open any eligible product page to try it on in your selected color.')) ?>
                 </p>
-                <div class="vto-actions-bar" style="margin-bottom: 14px;">
-                    <select id="vto-global-model" class="vto-input" style="max-width: 140px;">
+                <div class="vto-filter-bar">
+                    <select id="vto-global-model" class="vto-input" aria-label="<?= $block->escapeHtmlAttr(__('Model category')) ?>">
                         <option value="MALE"><?= $block->escapeHtml(__('Male')) ?></option>
                         <option value="FEMALE"><?= $block->escapeHtml(__('Female')) ?></option>
                         <option value="KIDS"><?= $block->escapeHtml(__('Kids')) ?></option>
                     </select>
-                    <select id="vto-global-category" class="vto-input" style="max-width: 160px;">
+                    <select id="vto-global-category" class="vto-input" aria-label="<?= $block->escapeHtmlAttr(__('Product category')) ?>">
                         <option value=""><?= $block->escapeHtml(__('All Categories')) ?></option>
                     </select>
-                    <select id="vto-global-color" class="vto-input" style="max-width: 150px;">
+                    <select id="vto-global-color" class="vto-input" aria-label="<?= $block->escapeHtmlAttr(__('Color filter')) ?>">
                         <option value=""><?= $block->escapeHtml(__('All Colours')) ?></option>
                     </select>
-                    <select id="vto-global-size" class="vto-input" style="max-width: 130px;">
+                    <select id="vto-global-size" class="vto-input" aria-label="<?= $block->escapeHtmlAttr(__('Size filter')) ?>">
                         <option value=""><?= $block->escapeHtml(__('All Sizes')) ?></option>
                     </select>
                     <button type="button" id="vto-global-find-btn" class="vto-btn-primary">

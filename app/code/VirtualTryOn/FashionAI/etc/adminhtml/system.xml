@@ -38,12 +38,35 @@
                 </field>
             </group>
 
+            <group id="photoroom" translate="label" sortOrder="15" showInDefault="1" showInWebsite="1" showInStore="0">
+                <label>PhotoRoom Virtual Try-On API</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Use PhotoRoom Virtual Try-On</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <comment>Calls PhotoRoom /v2/edit directly from PHP without needing the external Python AI service.</comment>
+                </field>
+                <field id="endpoint" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>PhotoRoom Edit Endpoint</label>
+                    <validate>validate-url</validate>
+                    <comment>Default: https://image-api.photoroom.com/v2/edit</comment>
+                </field>
+                <field id="api_key" translate="label comment" type="obscure" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>PhotoRoom API Key (Sandbox or Live)</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <comment>Stored encrypted in Magento database. Never exposed to the browser or committed to git.</comment>
+                </field>
+                <field id="timeout_seconds" translate="label" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Request Timeout (Seconds)</label>
+                    <validate>validate-number validate-greater-than-zero</validate>
+                </field>
+            </group>
+
             <group id="ai_service" translate="label" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
-                <label>Python AI Service Connection</label>
+                <label>Python AI Service Connection (Optional Fallback)</label>
                 <field id="base_url" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>AI Service Base URL</label>
                     <validate>validate-url</validate>
-                    <comment>HTTPS URL of the Virtual Try-On FastAPI service (never exposed to the browser).</comment>
+                    <comment>HTTPS URL of the Virtual Try-On FastAPI service (used only when PhotoRoom is disabled).</comment>
                 </field>
                 <field id="api_token" translate="label comment" type="obscure" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Service Authentication Token</label>

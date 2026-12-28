@@ -2,17 +2,37 @@
 
 Standalone Magento 2 Virtual Try-On & Virtual Fitting Room widget module (`app/code/VirtualTryOn/FashionAI`).
 
-> **Zero storefront or admin core modifications.** This repository contains **only** the `VirtualTryOn_FashionAI` module. It does **not** include any storefront theme or admin catalog manager code.
+> **Zero storefront or admin core modifications.** This repository contains **only** the `VirtualTryOn_FashionAI` module. It does **not** include any storefront theme or admin catalog manager code, and contains **no** API keys or secrets.
+
+## What's New in `v2.0.0`
+- **PhotoRoom Virtual Try-On Integration (`Model/PhotoroomClient.php`)**
+  - Direct native PHP cURL integration with `POST https://image-api.photoroom.com/v2/edit` (`virtualModel.mode=ai.auto`, `export.format=jpeg`, `background.color=FFFFFF`, HTTP/1.1, PHP 8.5 compatible — no separate Python AI server required).
+  - Encrypted API key stored via Magento Admin (`Stores → Configuration → Virtual Try-On → PhotoRoom Virtual Try-On API`), with safe decrypt handling for Magento 2.4.9.
+  - Requires only the **Front View** photo (Back/Sides optional).
+- **Selected Color Detection**
+  - Automatically detects the active color swatch chosen on multi-color product pages (e.g., Red vs. Navy/White/Black) and sends the matching garment image to PhotoRoom (`kcart_color_images`), falling back to the default product image for single-color items.
+- **Smart Size Recommendation (`Model/SizeRecommendationManagement.php`)**
+  - Native PHP engine: uses the product's custom `vto_size_chart` if present; otherwise falls back to a standard **regular-fit size chart** (upper vs. bottom garments) clamped to the product's available sizes, with a clear caution note.
+  - Handles `Free Size` products automatically.
+- **Related Products & Complete the Look**
+  - Auto-loads related/compatible products inside the Try-On modal (excluding the current product) with 3:4 portrait thumbnails, color info, price, `Try_on Available` badges, and direct links.
+- **UI/UX Redesign (`ui-ux-pro-max`)**
+  - Editorial luxury palette (`#1C1917` / `#A16207` / `#FAFAF9`), `Cormorant` + `Montserrat` typography, glass backdrop blur, inline SVG icons, numbered steps (`01` / `02` / `03`), shimmer progress bar, and responsive mobile bottom-sheet layout.
+  - Full keyboard accessibility (`Escape` to close, focus management, 2px `:focus-visible` rings, `44px` touch targets, `prefers-reduced-motion`).
 
 ## Features
-- **Storefront Homepage:** Floating **`Try_on`** button that opens the Virtual Fitting Room with dynamic catalogue filters (color, size, category) and outfit discovery.
+- **Storefront Homepage:** Floating **`Try_on`** button opening the Virtual Fitting Room with dynamic catalogue filters.
 - **Product Detail Page (PDP):** **`Try_on`** button shown strictly on products enabled by Admin (`vto_tryon_required = 1`).
-- **Admin Panel:** **`Enable for Try_on`** checkbox inside the Add / Edit Product form (both native Magento `Catalog → Products` via `ui_component/product_form.xml` and injected into the product modal).
+- **Admin Panel:** **`Enable for Try_on`** checkbox inside the Add / Edit Product form.
 - **REST API Endpoints:**
   - `/rest/V1/virtual-tryon/catalogue-filters`
   - `/rest/V1/virtual-tryon/recommendations`
   - `/rest/V1/virtual-tryon/products/:productId/eligibility`
-- **Resilient DB & Save Handling:** Uses `VTO_PRODUCT_VIEWS` (matching `etc/db_schema.xml` case on Linux MariaDB) with a safe `try/catch` guard on upsert so standalone Admin product saves are never blocked.
+  - `/rest/V1/virtual-tryon/customer-images`
+  - `/rest/V1/virtual-tryon/size/recommend`
+  - `/rest/V1/virtual-tryon/tryon`
+  - `/rest/V1/virtual-tryon/jobs/:jobId`
+  - `/rest/V1/virtual-tryon/jobs/:jobId/result`
 
 ## Installation
 Copy `app/code/VirtualTryOn/FashionAI` into your Magento 2 installation's `app/code/VirtualTryOn/FashionAI`, then run:
@@ -24,9 +44,4 @@ php bin/magento setup:di:compile
 php bin/magento cache:clean
 ```
 
-## Key Fixes Included (vs. Upstream `6a50498`)
-- Fixed `product_form.xml` XSD validation by placing `<switcherConfig>` inside `<settings>`.
-- Fixed `ImageValidator.php` table name casing (`vto_product_views` → `VTO_PRODUCT_VIEWS`) for case-sensitive Linux MariaDB and added a `try/catch` guard around `upsertViewRecord()`.
-- Guarded `CatalogueInference::readAttributeLabel()` with `usesSource()` check and ensured non-nullable DI in `EligibilityManagement`.
-- Native PHP catalogue matcher fallback in `RecommendationManagement` when the external AI service is offline.
-- Rebranded UI to **`Try_on`** with responsive storefront/PDP buttons and removed the floating Admin checklist button in favor of the inline **`Enable for Try_on`** checkbox.
+Configure your own PhotoRoom API key (Sandbox or Live) in **Stores → Configuration → Virtual Try-On → PhotoRoom Virtual Try-On API**.
