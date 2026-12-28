@@ -4,6 +4,14 @@ Standalone Magento 2 Virtual Try-On & Virtual Fitting Room widget module (`app/c
 
 > **Zero storefront or admin core modifications.** This repository contains **only** the `VirtualTryOn_FashionAI` module. It does **not** include any storefront theme or admin catalog manager code, and contains **no** API keys or secrets.
 
+## What's New in `v2.1.0`
+- **Multi-Stage Try-On Loading Bar**
+  - Animated dual-ring gold/obsidian spinner, live percentage pill (`0%` → `100%`), glowing gradient track with sliding sheen, and 4-stage indicator (`Upload` → `Match Color` → `AI Render` → `Complete`).
+- **Skeleton Loaders for Original & Result Images**
+  - Both comparison slots display 3:4 shimmering skeleton placeholders (user silhouette / sparkle SVG) immediately on Try-On click and smoothly fade in each image on `onload` with safe fallback timers.
+- **UI/UX Reliability Polish**
+  - Explicit `.vto-modal [hidden]` CSS guard, smooth auto-scroll to progress bar/skeletons when generation starts, and unified `revealGeneratedImage()` handling across immediate and polled job responses.
+
 ## What's New in `v2.0.0`
 - **PhotoRoom Virtual Try-On Integration (`Model/PhotoroomClient.php`)**
   - Direct native PHP cURL integration with `POST https://image-api.photoroom.com/v2/edit` (`virtualModel.mode=ai.auto`, `export.format=jpeg`, `background.color=FFFFFF`, HTTP/1.1, PHP 8.5 compatible — no separate Python AI server required).

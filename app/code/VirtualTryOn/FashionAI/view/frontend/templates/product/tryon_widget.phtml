@@ -149,10 +149,22 @@ if (!$eligibility) {
                         </div>
 
                         <div id="vto-progress-wrap" class="vto-progress-wrap" hidden aria-live="polite">
-                            <div class="vto-progress-bar">
+                            <div class="vto-progress-head">
+                                <span class="vto-progress-title">
+                                    <span class="vto-spinner-ring" aria-hidden="true"></span>
+                                    <span id="vto-progress-text"><?= $block->escapeHtml(__('Preparing Virtual Try-On...')) ?></span>
+                                </span>
+                                <span id="vto-progress-pct" class="vto-progress-pct">0%</span>
+                            </div>
+                            <div class="vto-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                                 <div id="vto-progress-fill" class="vto-progress-fill" style="width: 0%"></div>
                             </div>
-                            <p id="vto-progress-text" class="vto-progress-text"></p>
+                            <div class="vto-progress-steps" aria-hidden="true">
+                                <span class="vto-progress-step" data-step="1"><?= $block->escapeHtml(__('Upload')) ?></span>
+                                <span class="vto-progress-step" data-step="2"><?= $block->escapeHtml(__('Match Color')) ?></span>
+                                <span class="vto-progress-step" data-step="3"><?= $block->escapeHtml(__('AI Render')) ?></span>
+                                <span class="vto-progress-step" data-step="4"><?= $block->escapeHtml(__('Complete')) ?></span>
+                            </div>
                         </div>
                     </section>
 
@@ -165,11 +177,34 @@ if (!$eligibility) {
                         <div class="vto-compare-grid">
                             <div class="vto-compare-card">
                                 <h4><?= $block->escapeHtml(__('Original Photo')) ?></h4>
-                                <img id="vto-original-img" alt="<?= $block->escapeHtmlAttr(__('Original')) ?>"/>
+                                <div id="vto-original-wrap" class="vto-compare-media is-loading">
+                                    <div class="vto-skeleton" aria-hidden="true">
+                                        <span class="vto-skeleton-silhouette">
+                                            <svg class="vto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                <circle cx="12" cy="8" r="4"/>
+                                                <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/>
+                                            </svg>
+                                        </span>
+                                        <span class="vto-skeleton-label"><?= $block->escapeHtml(__('Loading Original')) ?></span>
+                                        <div class="vto-skeleton-bars"><span></span><span></span></div>
+                                    </div>
+                                    <img id="vto-original-img" alt="<?= $block->escapeHtmlAttr(__('Original')) ?>"/>
+                                </div>
                             </div>
                             <div class="vto-compare-card">
                                 <h4><?= $block->escapeHtml(__('Virtual Try-On Result')) ?></h4>
-                                <img id="vto-generated-img" alt="<?= $block->escapeHtmlAttr(__('Generated Try-On')) ?>"/>
+                                <div id="vto-generated-wrap" class="vto-compare-media is-loading">
+                                    <div class="vto-skeleton" aria-hidden="true">
+                                        <span class="vto-skeleton-silhouette">
+                                            <svg class="vto-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                                <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+                                            </svg>
+                                        </span>
+                                        <span class="vto-skeleton-label"><?= $block->escapeHtml(__('Generating Look...')) ?></span>
+                                        <div class="vto-skeleton-bars"><span></span><span></span></div>
+                                    </div>
+                                    <img id="vto-generated-img" alt="<?= $block->escapeHtmlAttr(__('Generated Try-On')) ?>"/>
+                                </div>
                             </div>
                         </div>
                         <button type="button" id="vto-retry-btn" class="vto-btn-secondary">

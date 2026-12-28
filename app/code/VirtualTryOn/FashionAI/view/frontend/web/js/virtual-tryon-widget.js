@@ -236,6 +236,97 @@ define(['jquery'], function ($) {
             });
         });
 
+
+        let stageTimer = null;
+
+        function setProgress(pct, label, activeStep) {
+            const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+            $('#vto-progress-fill').css('width', clamped + '%');
+            $('#vto-progress-pct').text(clamped + '%');
+            $('.vto-progress-bar').attr('aria-valuenow', clamped);
+            if (label) {
+                $('#vto-progress-text').text(label);
+            }
+            $('.vto-progress-step').each(function () {
+                const stepNum = Number($(this).data('step'));
+                $(this).toggleClass('is-done', stepNum < activeStep)
+                       .toggleClass('is-active', stepNum === activeStep);
+            });
+        }
+
+        function stopStageTicker() {
+            if (stageTimer) {
+                clearInterval(stageTimer);
+                stageTimer = null;
+            }
+        }
+
+        function showSkeletons() {
+            const $result = $('#vto-result-section');
+            $result.prop('hidden', false).removeAttr('hidden');
+            $('#vto-original-wrap').addClass('is-loading');
+            $('#vto-generated-wrap').addClass('is-loading');
+            $('#vto-limitation-note').prop('hidden', true);
+
+            const origImg = document.getElementById('vto-original-img');
+            if (origImg && state.views.FRONT) {
+                const finishOrig = function () {
+                    $('#vto-original-wrap').removeClass('is-loading');
+                };
+                origImg.onload = finishOrig;
+                origImg.onerror = finishOrig;
+                origImg.src = state.views.FRONT;
+                if (origImg.complete && origImg.naturalWidth > 0) {
+                    finishOrig();
+                } else {
+                    setTimeout(finishOrig, 1500);
+                }
+            } else {
+                $('#vto-original-wrap').removeClass('is-loading');
+            }
+
+            // Smoothly bring progress bar and skeletons into view inside the modal
+            const progEl = document.getElementById('vto-progress-wrap');
+            if (progEl && typeof progEl.scrollIntoView === 'function') {
+                setTimeout(function () {
+                    progEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 80);
+            }
+        }
+
+        function revealGeneratedImage(base64, note) {
+            stopStageTicker();
+            setProgress(100, 'Virtual Try-On ready!', 5);
+            $('#vto-result-section').prop('hidden', false).removeAttr('hidden');
+            $('#vto-original-wrap').removeClass('is-loading');
+
+            const mime = String(base64).indexOf('iVBOR') === 0 ? 'image/png' : 'image/jpeg';
+            const genImg = document.getElementById('vto-generated-img');
+            const finishGen = function () {
+                $('#vto-generated-wrap').removeClass('is-loading');
+                setTimeout(function () {
+                    $('#vto-progress-wrap').prop('hidden', true);
+                }, 350);
+            };
+
+            if (genImg) {
+                genImg.onload = finishGen;
+                genImg.onerror = finishGen;
+                genImg.src = 'data:' + mime + ';base64,' + base64;
+                if (genImg.complete && genImg.naturalWidth > 0) {
+                    finishGen();
+                } else {
+                    setTimeout(finishGen, 2000);
+                }
+            } else {
+                finishGen();
+            }
+
+            if (note) {
+                $('#vto-limitation-note').text(note).prop('hidden', false).removeAttr('hidden');
+            }
+        }
+
         function pollJob(jobId) {
             state.pollTimer = setInterval(function () {
                 apiCall('/jobs/' + encodeURIComponent(jobId), 'GET').done(function (job) {
@@ -247,13 +338,7 @@ define(['jquery'], function ($) {
                         apiCall('/jobs/' + encodeURIComponent(jobId) + '/result', 'GET').done(function (res) {
                             $('#vto-progress-wrap').prop('hidden', true);
                             if (res && res.success && res.result_image_base64) {
-                                $('#vto-original-img').attr('src', state.views.FRONT);
-                                const mime = String(res.result_image_base64).indexOf('iVBOR') === 0 ? 'image/png' : 'image/jpeg';
-                                $('#vto-generated-img').attr('src', 'data:' + mime + ';base64,' + res.result_image_base64);
-                                if (res.multi_view_limitation_note) {
-                                    $('#vto-limitation-note').text(res.multi_view_limitation_note).prop('hidden', false);
-                                }
-                                $('#vto-result-section').prop('hidden', false);
+                                revealGeneratedImage(res.result_image_base64, res.multi_view_limitation_note);
                             } else {
                                 showError((res && res.message) || 'Try-on result unavailable.');
                             }
@@ -269,15 +354,28 @@ define(['jquery'], function ($) {
 
         function startTryon() {
             clearError();
+            stopStageTicker();
             const selectedColor = detectSelectedColor();
             refreshProductBanner();
 
             const run = function () {
+                showSkeletons();
                 $('#vto-progress-wrap').prop('hidden', false);
-                $('#vto-progress-fill').css('width', '20%');
-                $('#vto-progress-text').text(
-                    'Generating Virtual Try-On' + (selectedColor ? ' for ' + selectedColor : '') + '...'
-                );
+                setProgress(22, 'Matching ' + (selectedColor || 'garment') + ' image...', 2);
+
+                let simPct = 22;
+                stageTimer = setInterval(function () {
+                    if (simPct < 86) {
+                        simPct += Math.floor(Math.random() * 7) + 4;
+                        if (simPct > 86) simPct = 86;
+                        const label = simPct < 55
+                            ? 'Matching ' + (selectedColor || 'garment') + ' details...'
+                            : 'Rendering Virtual Try-On...';
+                        const step = simPct < 55 ? 2 : 3;
+                        setProgress(simPct, label, step);
+                    }
+                }, 900);
+
                 apiCall('/tryon', 'POST', {
                     productId: config.productId,
                     sessionToken: state.sessionToken,
@@ -287,40 +385,52 @@ define(['jquery'], function ($) {
                 }).done(function (job) {
                     if (job && job.success && job.job_id) {
                         if (job.status === 'COMPLETED') {
-                            $('#vto-progress-fill').css('width', '100%');
-                            $('#vto-progress-text').text('Loading generated image...');
+                            setProgress(92, 'Finalizing result image...', 4);
                             apiCall('/jobs/' + encodeURIComponent(job.job_id) + '/result', 'GET').done(function (res) {
-                                $('#vto-progress-wrap').prop('hidden', true);
                                 if (res && res.success && res.result_image_base64) {
-                                    $('#vto-original-img').attr('src', state.views.FRONT);
-                                    const mime = String(res.result_image_base64).indexOf('iVBOR') === 0 ? 'image/png' : 'image/jpeg';
-                                    $('#vto-generated-img').attr('src', 'data:' + mime + ';base64,' + res.result_image_base64);
-                                    if (res.multi_view_limitation_note) {
-                                        $('#vto-limitation-note').text(res.multi_view_limitation_note).prop('hidden', false);
-                                    }
-                                    $('#vto-result-section').prop('hidden', false);
+                                    revealGeneratedImage(res.result_image_base64, res.multi_view_limitation_note);
                                 } else {
+                                    stopStageTicker();
+                                    $('#vto-progress-wrap').prop('hidden', true);
+                                    $('#vto-generated-wrap').removeClass('is-loading');
                                     showError((res && res.message) || 'Try-on result unavailable.');
                                 }
+                            }).fail(function () {
+                                stopStageTicker();
+                                $('#vto-progress-wrap').prop('hidden', true);
+                                $('#vto-generated-wrap').removeClass('is-loading');
+                                showError('Unable to load generated Try-On image.');
                             });
                         } else {
                             pollJob(job.job_id);
                         }
                     } else {
+                        stopStageTicker();
                         $('#vto-progress-wrap').prop('hidden', true);
+                        $('#vto-generated-wrap').removeClass('is-loading');
                         showError((job && job.message) || 'Unable to start virtual try-on.');
                     }
                 }).fail(function () {
+                    stopStageTicker();
                     $('#vto-progress-wrap').prop('hidden', true);
+                    $('#vto-generated-wrap').removeClass('is-loading');
                     showError('Virtual try-on request failed.');
                 });
             };
 
             if (!state.sessionToken) {
+                $('#vto-progress-wrap').prop('hidden', false);
+                setProgress(12, 'Uploading your Front View photo...', 1);
                 uploadCustomerImages().done(function (res) {
                     if (res && res.success) {
                         run();
+                    } else {
+                        stopStageTicker();
+                        $('#vto-progress-wrap').prop('hidden', true);
                     }
+                }).fail(function () {
+                    stopStageTicker();
+                    $('#vto-progress-wrap').prop('hidden', true);
                 });
             } else {
                 run();

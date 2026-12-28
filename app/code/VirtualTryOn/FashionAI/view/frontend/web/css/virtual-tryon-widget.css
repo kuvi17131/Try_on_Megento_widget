@@ -883,3 +883,253 @@
         transition: none !important;
     }
 }
+
+/* Upgraded Try_on Loading Bar & Skeleton Loaders */
+.vto-progress-wrap {
+    margin-top: 16px;
+    padding: 16px 18px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FAFAF9 100%);
+    border: 1px solid var(--vto-border);
+    border-radius: var(--vto-radius-md);
+    box-shadow: 0 6px 22px rgba(28, 25, 23, 0.06);
+}
+
+.vto-progress-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.vto-progress-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--vto-primary);
+}
+
+.vto-spinner-ring {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid #E7E5E4;
+    border-top-color: var(--vto-accent);
+    border-right-color: var(--vto-primary);
+    animation: vtoSpin 0.85s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes vtoSpin {
+    to { transform: rotate(360deg); }
+}
+
+.vto-progress-pct {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #78350F;
+    background: var(--vto-accent-soft);
+    border: 1px solid rgba(161, 98, 7, 0.28);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+}
+
+.vto-progress-bar {
+    position: relative;
+    height: 8px;
+    background: #E7E5E4;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.vto-progress-fill {
+    position: relative;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #1C1917 0%, #78480A 45%, #D97706 75%, #1C1917 100%);
+    background-size: 260% 100%;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    animation: vtoTrackFlow 1.8s ease-in-out infinite;
+    box-shadow: 0 0 12px rgba(217, 119, 6, 0.45);
+}
+
+.vto-progress-fill::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+    animation: vtoBarSheen 1.4s ease-in-out infinite;
+}
+
+@keyframes vtoTrackFlow {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes vtoBarSheen {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+
+.vto-progress-steps {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--vto-muted);
+}
+
+.vto-progress-step {
+    position: relative;
+    padding-left: 14px;
+    transition: color 0.2s ease;
+}
+
+.vto-progress-step::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: #D6D3D1;
+    transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.vto-progress-step.is-active {
+    color: var(--vto-primary);
+    font-weight: 600;
+}
+
+.vto-progress-step.is-active::before {
+    background: var(--vto-accent);
+    box-shadow: 0 0 0 3px rgba(161, 98, 7, 0.2);
+}
+
+.vto-progress-step.is-done {
+    color: var(--vto-success);
+}
+
+.vto-progress-step.is-done::before {
+    background: var(--vto-success);
+}
+
+/* Skeleton Loader for Original & Virtual Try-On Result Images */
+.vto-compare-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 440px;
+    border-radius: var(--vto-radius-sm);
+    overflow: hidden;
+    background: #F5F5F4;
+    border: 1px solid var(--vto-border-soft);
+}
+
+.vto-compare-media img {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+    background: #FFFFFF;
+    opacity: 1;
+    transform: scale(1);
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.vto-compare-media.is-loading img {
+    opacity: 0;
+    transform: scale(0.985);
+}
+
+.vto-skeleton {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    background: linear-gradient(110deg, #F5F5F4 25%, #ECEAE6 42%, #FFFFFF 50%, #ECEAE6 58%, #F5F5F4 75%);
+    background-size: 240% 100%;
+    animation: vtoSkeletonWave 1.5s linear infinite;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+}
+
+.vto-compare-media.is-loading .vto-skeleton {
+    opacity: 1;
+}
+
+@keyframes vtoSkeletonWave {
+    0%   { background-position: 180% 0; }
+    100% { background-position: -60% 0; }
+}
+
+.vto-skeleton-silhouette {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(161, 98, 7, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--vto-accent);
+    box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06);
+}
+
+.vto-skeleton-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--vto-secondary);
+}
+
+.vto-skeleton-bars {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 60%;
+}
+
+.vto-skeleton-bars span {
+    display: block;
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(28, 25, 23, 0.08);
+    width: 100%;
+}
+
+.vto-skeleton-bars span:last-child {
+    width: 66%;
+}
+
+@media (max-width: 560px) {
+    .vto-progress-steps {
+        flex-wrap: wrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .vto-spinner-ring,
+    .vto-progress-fill,
+    .vto-progress-fill::after,
+    .vto-skeleton {
+        animation: none !important;
+    }
+}
+
+.vto-modal [hidden], .vto-modal-body [hidden] { display: none !important; }
