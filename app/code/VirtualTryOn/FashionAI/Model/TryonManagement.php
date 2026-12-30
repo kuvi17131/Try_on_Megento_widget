@@ -116,18 +116,50 @@ class TryonManagement implements TryonManagementInterface
         if ($colorKey !== '') {
             try {
                 $product = $this->productRepository->getById($productId);
-                $rawColors = trim((string)$product->getData('kcart_colors'));
-                $colorList = array_filter(array_map('trim', explode(',', $rawColors)));
-                $rawMap = trim((string)$product->getData('kcart_color_images'));
-                $decodedMap = $rawMap !== '' ? json_decode($rawMap, true) : null;
+                $colorAttr = $this->config->getColorAttribute();
+                $colorImagesAttr = $this->config->getColorImagesAttribute();
 
-                if (is_array($decodedMap) && (count($decodedMap) > 1 || count($colorList) > 1)) {
-                    foreach ($decodedMap as $mapColor => $relFile) {
-                        if (strtolower(trim((string)$mapColor)) === $colorKey) {
-                            $relPath = 'catalog/product/' . ltrim(str_replace('\\/', '/', (string)$relFile), '/');
-                            $absPath = $mediaDir->getAbsolutePath($relPath);
-                            if (is_file($absPath)) {
-                                return ['path' => $absPath, 'color_used' => (string)$mapColor];
+                $rawColors = trim((string)$product->getData($colorAttr));
+                $colorList = array_filter(array_map('trim', explode(',', $rawColors)));
+
+                // 1. Optional configured JSON color->image map attribute
+                if ($colorImagesAttr !== '') {
+                    $rawMap = trim((string)$product->getData($colorImagesAttr));
+                    $decodedMap = $rawMap !== '' ? json_decode($rawMap, true) : null;
+                    if (is_array($decodedMap) && (count($decodedMap) > 1 || count($colorList) > 1)) {
+                        foreach ($decodedMap as $mapColor => $relFile) {
+                            if (strtolower(trim((string)$mapColor)) === $colorKey) {
+                                $relPath = 'catalog/product/' . ltrim(str_replace('\\/', '/', (string)$relFile), '/');
+                                $absPath = $mediaDir->getAbsolutePath($relPath);
+                                if (is_file($absPath)) {
+                                    return ['path' => $absPath, 'color_used' => (string)$mapColor];
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 2. Standard Magento configurable product child image lookup
+                if ($product->getTypeId() === \Magento\ConfigurableProduct\Model\Product\Type\Configurable::TYPE_CODE) {
+                    $typeInstance = $product->getTypeInstance();
+                    if (method_exists($typeInstance, 'getUsedProducts')) {
+                        foreach ($typeInstance->getUsedProducts($product) as $child) {
+                            $childColor = '';
+                            $attrObj = $child->getResource()->getAttribute($colorAttr);
+                            if ($attrObj && $attrObj->usesSource()) {
+                                $txt = $child->getAttributeText($colorAttr);
+                                $childColor = is_string($txt) ? trim($txt) : '';
+                            } else {
+                                $childColor = trim((string)$child->getData($colorAttr));
+                            }
+                            if (strtolower($childColor) === $colorKey) {
+                                $img = trim((string)$child->getImage());
+                                if ($img !== '' && $img !== 'no_selection') {
+                                    $absPath = $mediaDir->getAbsolutePath('catalog/product/' . ltrim($img, '/'));
+                                    if (is_file($absPath)) {
+                                        return ['path' => $absPath, 'color_used' => $childColor];
+                                    }
+                                }
                             }
                         }
                     }

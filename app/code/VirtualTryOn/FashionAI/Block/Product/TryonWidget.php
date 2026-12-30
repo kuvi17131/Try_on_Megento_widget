@@ -81,6 +81,7 @@ class TryonWidget extends Template
             'requireConsent' => $this->config->isExplicitConsentRequired(),
             'maxImageSizeMb' => $this->config->getMaxImageSizeMb(),
             'allowedFormats' => $this->config->getAllowedFormats(),
+            'customSwatchSelectors' => $this->config->getCustomSwatchSelectors(),
             'apiBase' => rtrim($this->getUrl('rest/V1/virtual-tryon'), '/'),
         ];
 

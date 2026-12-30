@@ -28,7 +28,16 @@
                 <enable_size_fallback>1</enable_size_fallback>
             </processing>
             <category_mapping>
+                <color_attribute>color</color_attribute>
+                <size_attribute>size</size_attribute>
+                <garment_type_attribute></garment_type_attribute>
+                <color_images_attribute></color_images_attribute>
+                <male_category_ids></male_category_ids>
+                <female_category_ids></female_category_ids>
                 <kids_category_ids></kids_category_ids>
+                <unisex_category_ids></unisex_category_ids>
+                <custom_swatch_selectors></custom_swatch_selectors>
+                <custom_admin_modal_id></custom_admin_modal_id>
             </category_mapping>
         </virtual_tryon>
     </default>

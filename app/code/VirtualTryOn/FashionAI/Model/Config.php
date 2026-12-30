@@ -27,7 +27,17 @@ class Config
     private const XML_PATH_FOLDED_DETECTION = 'virtual_tryon/processing/enable_folded_detection';
     private const XML_PATH_VIEW_MISMATCH = 'virtual_tryon/processing/enable_view_mismatch_detection';
     private const XML_PATH_SIZE_FALLBACK = 'virtual_tryon/processing/enable_size_fallback';
+
+    private const XML_PATH_COLOR_ATTR = 'virtual_tryon/category_mapping/color_attribute';
+    private const XML_PATH_SIZE_ATTR = 'virtual_tryon/category_mapping/size_attribute';
+    private const XML_PATH_GARMENT_TYPE_ATTR = 'virtual_tryon/category_mapping/garment_type_attribute';
+    private const XML_PATH_COLOR_IMAGES_ATTR = 'virtual_tryon/category_mapping/color_images_attribute';
+    private const XML_PATH_MALE_CATEGORIES = 'virtual_tryon/category_mapping/male_category_ids';
+    private const XML_PATH_FEMALE_CATEGORIES = 'virtual_tryon/category_mapping/female_category_ids';
     private const XML_PATH_KIDS_CATEGORIES = 'virtual_tryon/category_mapping/kids_category_ids';
+    private const XML_PATH_UNISEX_CATEGORIES = 'virtual_tryon/category_mapping/unisex_category_ids';
+    private const XML_PATH_CUSTOM_SWATCH_SELECTORS = 'virtual_tryon/category_mapping/custom_swatch_selectors';
+    private const XML_PATH_CUSTOM_ADMIN_MODAL_ID = 'virtual_tryon/category_mapping/custom_admin_modal_id';
 
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig,
@@ -133,12 +143,70 @@ class Config
         return $this->scopeConfig->isSetFlag(self::XML_PATH_SIZE_FALLBACK);
     }
 
-    /**
-     * @return int[]
-     */
+    public function getColorAttribute(): string
+    {
+        $val = trim((string)$this->scopeConfig->getValue(self::XML_PATH_COLOR_ATTR));
+        return $val !== '' ? $val : 'color';
+    }
+
+    public function getSizeAttribute(): string
+    {
+        $val = trim((string)$this->scopeConfig->getValue(self::XML_PATH_SIZE_ATTR));
+        return $val !== '' ? $val : 'size';
+    }
+
+    public function getGarmentTypeAttribute(): string
+    {
+        return trim((string)$this->scopeConfig->getValue(self::XML_PATH_GARMENT_TYPE_ATTR));
+    }
+
+    public function getColorImagesAttribute(): string
+    {
+        return trim((string)$this->scopeConfig->getValue(self::XML_PATH_COLOR_IMAGES_ATTR));
+    }
+
+    /** @return int[] */
+    public function getMaleCategoryIds(): array
+    {
+        return $this->parseIntCsv((string)$this->scopeConfig->getValue(self::XML_PATH_MALE_CATEGORIES));
+    }
+
+    /** @return int[] */
+    public function getFemaleCategoryIds(): array
+    {
+        return $this->parseIntCsv((string)$this->scopeConfig->getValue(self::XML_PATH_FEMALE_CATEGORIES));
+    }
+
+    /** @return int[] */
     public function getKidsCategoryIds(): array
     {
-        $raw = (string)$this->scopeConfig->getValue(self::XML_PATH_KIDS_CATEGORIES);
+        return $this->parseIntCsv((string)$this->scopeConfig->getValue(self::XML_PATH_KIDS_CATEGORIES));
+    }
+
+    /** @return int[] */
+    public function getUnisexCategoryIds(): array
+    {
+        return $this->parseIntCsv((string)$this->scopeConfig->getValue(self::XML_PATH_UNISEX_CATEGORIES));
+    }
+
+    /** @return string[] */
+    public function getCustomSwatchSelectors(): array
+    {
+        $raw = (string)$this->scopeConfig->getValue(self::XML_PATH_CUSTOM_SWATCH_SELECTORS);
+        if (trim($raw) === '') {
+            return [];
+        }
+        return array_values(array_filter(array_map('trim', explode(',', $raw)), fn(string $s) => $s !== ''));
+    }
+
+    public function getCustomAdminModalId(): string
+    {
+        return trim((string)$this->scopeConfig->getValue(self::XML_PATH_CUSTOM_ADMIN_MODAL_ID));
+    }
+
+    /** @return int[] */
+    private function parseIntCsv(string $raw): array
+    {
         if (trim($raw) === '') {
             return [];
         }

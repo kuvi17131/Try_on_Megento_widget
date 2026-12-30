@@ -43,7 +43,7 @@
                 <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Use PhotoRoom Virtual Try-On</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Calls PhotoRoom /v2/edit directly from PHP without needing the external Python AI service.</comment>
+                    <comment>Calls PhotoRoom /v2/edit directly from PHP without needing an external Python AI service.</comment>
                 </field>
                 <field id="endpoint" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>PhotoRoom Edit Endpoint</label>
@@ -66,12 +66,12 @@
                 <field id="base_url" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>AI Service Base URL</label>
                     <validate>validate-url</validate>
-                    <comment>HTTPS URL of the Virtual Try-On FastAPI service (used only when PhotoRoom is disabled).</comment>
+                    <comment>URL of the optional external FastAPI service (used only when PhotoRoom is disabled).</comment>
                 </field>
                 <field id="api_token" translate="label comment" type="obscure" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Service Authentication Token</label>
                     <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
-                    <comment>Shared secret bearer token for Magento-to-Python HTTPS authentication.</comment>
+                    <comment>Shared secret bearer token for Magento-to-Python authentication.</comment>
                 </field>
                 <field id="timeout_seconds" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Request Timeout (Seconds)</label>
@@ -97,15 +97,51 @@
                 <field id="enable_size_fallback" translate="label comment" type="select" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Enable Size Chart Fallback Estimation</label>
                     <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                    <comment>Uses standard size estimation when a product lacks a custom size chart.</comment>
+                    <comment>Uses standard regular-fit size estimation when a product lacks a custom size chart.</comment>
                 </field>
             </group>
 
             <group id="category_mapping" translate="label" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
-                <label>Category Classification Mapping</label>
-                <field id="kids_category_ids" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
-                    <label>Kids Wear Category IDs</label>
-                    <comment>Comma-separated Magento category IDs for Kids Wear (e.g. 15,16). Never modifies existing categories.</comment>
+                <label>Catalogue &amp; Attribute Mapping</label>
+                <field id="color_attribute" translate="label comment" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Color Attribute Code</label>
+                    <comment>Product attribute holding color values (default: color). Leave blank to skip.</comment>
+                </field>
+                <field id="size_attribute" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Size Attribute Code</label>
+                    <comment>Product attribute holding size values (default: size).</comment>
+                </field>
+                <field id="garment_type_attribute" translate="label comment" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Garment Type Attribute Code</label>
+                    <comment>Optional custom attribute for garment type (e.g. upper, bottom, dress). Auto-inferred if empty.</comment>
+                </field>
+                <field id="color_images_attribute" translate="label comment" type="text" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Color-to-Image JSON Map Attribute Code</label>
+                    <comment>Optional JSON attribute mapping color names to product media paths. If empty, standard configurable child images are used automatically.</comment>
+                </field>
+                <field id="male_category_ids" translate="label comment" type="text" sortOrder="50" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Men Category IDs</label>
+                    <comment>Optional comma-separated Magento category IDs for Men. Auto-inferred from category names if empty.</comment>
+                </field>
+                <field id="female_category_ids" translate="label comment" type="text" sortOrder="60" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Women Category IDs</label>
+                    <comment>Optional comma-separated Magento category IDs for Women. Auto-inferred from category names if empty.</comment>
+                </field>
+                <field id="kids_category_ids" translate="label comment" type="text" sortOrder="70" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Kids Category IDs</label>
+                    <comment>Optional comma-separated Magento category IDs for Kids. Auto-inferred from category names if empty.</comment>
+                </field>
+                <field id="unisex_category_ids" translate="label comment" type="text" sortOrder="80" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Unisex / Accessories Category IDs</label>
+                    <comment>Optional comma-separated Magento category IDs for Unisex items/accessories.</comment>
+                </field>
+                <field id="custom_swatch_selectors" translate="label comment" type="text" sortOrder="90" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Custom Theme Color Swatch CSS Selectors</label>
+                    <comment>Optional comma-separated CSS selectors checked after standard Magento Luma/Hyvä swatch selectors.</comment>
+                </field>
+                <field id="custom_admin_modal_id" translate="label comment" type="text" sortOrder="100" showInDefault="1" showInWebsite="1" showInStore="0">
+                    <label>Custom Admin Product Modal ID</label>
+                    <comment>Optional DOM ID of a custom admin product modal where the Enable for Try_on checkbox should be injected. Leave empty for standard Catalog &#8594; Products.</comment>
                 </field>
             </group>
         </section>

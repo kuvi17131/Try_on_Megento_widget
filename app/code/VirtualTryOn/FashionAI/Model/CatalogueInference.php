@@ -5,11 +5,9 @@ namespace VirtualTryOn\FashionAI\Model;
 
 use Magento\Catalog\Api\CategoryRepositoryInterface;
 use Magento\Catalog\Api\Data\ProductInterface;
-use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\ConfigurableProduct\Model\Product\Type\Configurable;
-use Magento\Framework\Api\SearchCriteriaBuilder;
 use VirtualTryOn\FashionAI\Model\Attribute\Source\CompatibilityClassification;
 
 class CatalogueInference
@@ -17,9 +15,7 @@ class CatalogueInference
     private array $categoryNameCache = [];
 
     public function __construct(
-        private readonly ProductRepositoryInterface $productRepository,
         private readonly CategoryRepositoryInterface $categoryRepository,
-        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
         private readonly Config $config,
         private readonly ProductCollectionFactory $productCollectionFactory
     ) {
@@ -33,19 +29,24 @@ class CatalogueInference
         }
 
         $productCatIds = array_map('intval', (array)$product->getCategoryIds());
-        $kidsCategoryIds = $this->config->getKidsCategoryIds();
-        if (!empty(array_intersect($kidsCategoryIds, $productCatIds))) {
+
+        $kidsIds = $this->config->getKidsCategoryIds();
+        if (!empty($kidsIds) && !empty(array_intersect($kidsIds, $productCatIds))) {
             return CompatibilityClassification::KIDS_EXCLUSIVE;
         }
 
-        // Check K-Cart top categories directly (Women=3+children, Men=7+children, Accessories=10+children)
-        if (!empty(array_intersect([3, 4, 5, 6, 14, 15, 16, 17], $productCatIds))) {
+        $femaleIds = $this->config->getFemaleCategoryIds();
+        if (!empty($femaleIds) && !empty(array_intersect($femaleIds, $productCatIds))) {
             return CompatibilityClassification::FEMALE_EXCLUSIVE;
         }
-        if (!empty(array_intersect([7, 8, 9], $productCatIds))) {
+
+        $maleIds = $this->config->getMaleCategoryIds();
+        if (!empty($maleIds) && !empty(array_intersect($maleIds, $productCatIds))) {
             return CompatibilityClassification::MALE_EXCLUSIVE;
         }
-        if (!empty(array_intersect([10, 11, 12, 13], $productCatIds))) {
+
+        $unisexIds = $this->config->getUnisexCategoryIds();
+        if (!empty($unisexIds) && !empty(array_intersect($unisexIds, $productCatIds))) {
             return CompatibilityClassification::UNISEX;
         }
 
@@ -70,10 +71,12 @@ class CatalogueInference
             return strtolower($explicit);
         }
 
-        // Read existing K-Cart kcart_garment_type attribute directly
-        $kcartType = $this->readAttributeLabel($product, 'kcart_garment_type');
-        if ($kcartType !== '') {
-            return strtolower($kcartType);
+        $garmentTypeAttr = $this->config->getGarmentTypeAttribute();
+        if ($garmentTypeAttr !== '') {
+            $customType = $this->readAttributeLabel($product, $garmentTypeAttr);
+            if ($customType !== '') {
+                return strtolower($customType);
+            }
         }
 
         $productCatIds = array_map('intval', (array)$product->getCategoryIds());
@@ -109,21 +112,13 @@ class CatalogueInference
     public function extractProductColors(ProductInterface $product): array
     {
         $colors = [];
+        $colorAttr = $this->config->getColorAttribute();
 
-        // Read existing K-Cart kcart_colors CSV directly
-        $kcRaw = trim((string)$product->getData('kcart_colors'));
-        if ($kcRaw !== '') {
-            foreach (explode(',', $kcRaw) as $kc) {
-                $kc = trim($kc);
-                if ($kc !== '' && !in_array($kc, $colors, true)) {
-                    $colors[] = $kc;
-                }
-            }
+        if ($colorAttr !== '') {
+            $this->appendColorsFromAttr($product, $colorAttr, $colors);
         }
-
-        $colorText = $this->readAttributeLabel($product, 'color');
-        if ($colorText !== '' && !in_array($colorText, $colors, true)) {
-            $colors[] = $colorText;
+        if ($colorAttr !== 'color') {
+            $this->appendColorsFromAttr($product, 'color', $colors);
         }
 
         if ($product->getTypeId() === Configurable::TYPE_CODE) {
@@ -134,6 +129,12 @@ class CatalogueInference
                     if ($c !== '' && !in_array($c, $colors, true)) {
                         $colors[] = $c;
                     }
+                    if ($colorAttr !== 'color') {
+                        $cc = $this->readAttributeLabel($child, $colorAttr);
+                        if ($cc !== '' && !in_array($cc, $colors, true)) {
+                            $colors[] = $cc;
+                        }
+                    }
                 }
             }
         }
@@ -142,12 +143,14 @@ class CatalogueInference
 
     public function extractProductSizes(ProductInterface $product): array
     {
-        // Read existing K-Cart kcart_sizes CSV directly
-        $ksRaw = trim((string)$product->getData('kcart_sizes'));
-        if ($ksRaw !== '') {
-            $parsed = array_values(array_filter(array_map('trim', explode(',', $ksRaw))));
-            if (!empty($parsed)) {
-                return $parsed;
+        $sizeAttr = $this->config->getSizeAttribute();
+        if ($sizeAttr !== '') {
+            $raw = $this->readAttributeLabel($product, $sizeAttr);
+            if ($raw !== '') {
+                $parsed = array_values(array_filter(array_map('trim', explode(',', $raw))));
+                if (!empty($parsed)) {
+                    return $parsed;
+                }
             }
         }
 
@@ -160,9 +163,26 @@ class CatalogueInference
         }
 
         $sizes = [];
-        $sizeText = $this->readAttributeLabel($product, 'size');
-        if ($sizeText !== '') {
-            $sizes[] = $sizeText;
+        if ($sizeAttr !== 'size') {
+            $sizeText = $this->readAttributeLabel($product, 'size');
+            if ($sizeText !== '') {
+                $sizes[] = $sizeText;
+            }
+        }
+
+        if ($product->getTypeId() === Configurable::TYPE_CODE) {
+            $typeInstance = $product->getTypeInstance();
+            if (method_exists($typeInstance, 'getUsedProducts')) {
+                foreach ($typeInstance->getUsedProducts($product) as $child) {
+                    $s = $this->readAttributeLabel($child, $sizeAttr);
+                    if ($s === '' && $sizeAttr !== 'size') {
+                        $s = $this->readAttributeLabel($child, 'size');
+                    }
+                    if ($s !== '' && !in_array($s, $sizes, true)) {
+                        $sizes[] = $s;
+                    }
+                }
+            }
         }
 
         return !empty($sizes) ? $sizes : ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -170,13 +190,20 @@ class CatalogueInference
 
     public function getDynamicCatalogueFilters(): array
     {
+        $attrs = [
+            'name', 'short_description', 'description',
+            'color', 'size',
+            'vto_classification', 'vto_garment_category',
+        ];
+        foreach ([$this->config->getColorAttribute(), $this->config->getSizeAttribute(), $this->config->getGarmentTypeAttribute()] as $extra) {
+            if ($extra !== '' && !in_array($extra, $attrs, true)) {
+                $attrs[] = $extra;
+            }
+        }
+
         $collection = $this->productCollectionFactory->create();
         $collection->addAttributeToFilter('status', Status::STATUS_ENABLED);
-        $collection->addAttributeToSelect([
-            'name', 'short_description', 'description',
-            'kcart_colors', 'kcart_sizes', 'kcart_garment_type',
-            'vto_classification', 'vto_garment_category',
-        ]);
+        $collection->addAttributeToSelect($attrs);
 
         $colors = [];
         $sizes = [];
@@ -205,6 +232,20 @@ class CatalogueInference
             'sizes' => array_keys($sizes),
             'categories' => $categoryList,
         ];
+    }
+
+    private function appendColorsFromAttr(ProductInterface $product, string $attrCode, array &$colors): void
+    {
+        $raw = $this->readAttributeLabel($product, $attrCode);
+        if ($raw === '') {
+            return;
+        }
+        foreach (explode(',', $raw) as $part) {
+            $part = trim($part);
+            if ($part !== '' && !in_array($part, $colors, true)) {
+                $colors[] = $part;
+            }
+        }
     }
 
     private function collectProductContextText(ProductInterface $product, array $categoryIds): string
@@ -236,6 +277,9 @@ class CatalogueInference
 
     private function readAttributeLabel(ProductInterface $product, string $attributeCode): string
     {
+        if ($attributeCode === '') {
+            return '';
+        }
         try {
             $attr = $product->getResource()->getAttribute($attributeCode);
             if ($attr && $attr->usesSource() && method_exists($product, 'getAttributeText')) {

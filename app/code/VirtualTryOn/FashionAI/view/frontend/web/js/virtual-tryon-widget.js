@@ -20,24 +20,37 @@ define(['jquery'], function ($) {
          * Detect currently selected color from the PDP swatch UI (read-only DOM inspection).
          */
         function detectSelectedColor() {
-            // 1. K-Cart active swatch button
-            const $activeKc = $('.kc-color-swatches .kc-swatch-btn.is-selected').first();
-            if ($activeKc.length) {
-                const c = ($activeKc.attr('aria-label') || $activeKc.attr('title') || '').trim();
-                if (c) return c;
+            // 1. Standard Magento 2 / Luma / Hyvä color swatch selectors
+            const nativeSelectors = [
+                '.swatch-attribute.color .swatch-option.selected',
+                '.swatch-attribute[data-attribute-code="color"] .swatch-option.selected',
+                '[data-attribute-code="color"] [aria-checked="true"]',
+                '[data-attribute-code="color"] input:checked'
+            ];
+            for (let i = 0; i < nativeSelectors.length; i++) {
+                const $el = $(nativeSelectors[i]).first();
+                if ($el.length) {
+                    const c = ($el.attr('aria-label') || $el.attr('data-option-label') || $el.attr('option-label') || $el.attr('title') || '').trim();
+                    if (c) return c;
+                }
             }
-            // 2. K-Cart selected color label span
-            const $kcLabel = $('.kc-selected-color-name').first();
-            if ($kcLabel.length) {
-                const c = $kcLabel.text().replace(/^[:\s-]+/, '').trim();
-                if (c) return c;
+
+            // 2. Optional Admin-configured custom theme selectors
+            const customSelectors = Array.isArray(config.customSwatchSelectors) ? config.customSwatchSelectors : [];
+            for (let i = 0; i < customSelectors.length; i++) {
+                const sel = String(customSelectors[i] || '').trim();
+                if (!sel) continue;
+                try {
+                    const $el = $(sel).first();
+                    if ($el.length) {
+                        const raw = ($el.attr('aria-label') || $el.attr('data-option-label') || $el.attr('title') || $el.text() || '').replace(/^[:\s-]+/, '').trim();
+                        if (raw) return raw;
+                    }
+                } catch (e) {
+                    // ignore invalid selector from config
+                }
             }
-            // 3. Magento native swatch fallback
-            const $native = $('.swatch-attribute.color .swatch-option.selected').first();
-            if ($native.length) {
-                const c = ($native.attr('aria-label') || $native.attr('data-option-label') || $native.attr('option-label') || '').trim();
-                if (c) return c;
-            }
+
             return '';
         }
 

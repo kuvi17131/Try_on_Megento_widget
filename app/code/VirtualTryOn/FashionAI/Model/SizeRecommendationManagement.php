@@ -35,7 +35,6 @@ class SizeRecommendationManagement implements SizeRecommendationManagementInterf
     public function __construct(
         private readonly ProductRepositoryInterface $productRepository,
         private readonly SizeRecommendationResultInterfaceFactory $resultFactory,
-        private readonly AiClient $aiClient,
         private readonly Config $config
     ) {
     }
@@ -207,7 +206,8 @@ class SizeRecommendationManagement implements SizeRecommendationManagementInterf
      */
     private function extractAvailableSizes($product): array
     {
-        $raw = trim((string)$product->getData('kcart_sizes'));
+        $sizeAttr = $this->config->getSizeAttribute();
+        $raw = trim((string)$product->getData($sizeAttr));
         if ($raw === '') {
             return [];
         }
@@ -220,7 +220,7 @@ class SizeRecommendationManagement implements SizeRecommendationManagementInterf
     private function isBottomGarment($product): bool
     {
         $text = strtolower(
-            (string)$product->getData('kcart_garment_type') . ' '
+            ($this->config->getGarmentTypeAttribute() !== '' ? (string)$product->getData($this->config->getGarmentTypeAttribute()) : '') . ' '
             . (string)$product->getData('vto_garment_category') . ' '
             . (string)$product->getName()
         );

@@ -6,7 +6,6 @@ namespace VirtualTryOn\FashionAI\Model;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product\Attribute\Source\Status;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
-use Magento\Framework\Api\SearchCriteriaBuilder;
 use Magento\Framework\UrlInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use VirtualTryOn\FashionAI\Api\EligibilityManagementInterface;
@@ -17,7 +16,6 @@ class RecommendationManagement implements RecommendationManagementInterface
 {
     public function __construct(
         private readonly ProductRepositoryInterface $productRepository,
-        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
         private readonly EligibilityManagementInterface $eligibilityManagement,
         private readonly CatalogueInference $catalogueInference,
         private readonly AiClient $aiClient,
@@ -44,7 +42,7 @@ class RecommendationManagement implements RecommendationManagementInterface
 
         $productList = $this->productCollectionFactory->create()
             ->addAttributeToFilter('status', Status::STATUS_ENABLED)
-            ->addAttributeToSelect(['name', 'price', 'small_image', 'short_description', 'description', 'kcart_colors', 'kcart_sizes', 'kcart_garment_type', 'vto_classification', 'vto_garment_category', 'vto_tryon_required']);
+            ->addAttributeToSelect(array_values(array_unique(array_filter(['name', 'price', 'small_image', 'short_description', 'description', 'color', 'size', $this->config->getColorAttribute(), $this->config->getSizeAttribute(), $this->config->getGarmentTypeAttribute(), 'vto_classification', 'vto_garment_category', 'vto_tryon_required']))));
 
         $mediaBase = $this->storeManager->getStore()->getBaseUrl(UrlInterface::URL_TYPE_MEDIA) . 'catalog/product';
         $targetModel = strtoupper(trim($modelCategory ?: 'MALE'));

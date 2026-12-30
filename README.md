@@ -4,6 +4,16 @@ Standalone Magento 2 Virtual Try-On & Virtual Fitting Room widget module (`app/c
 
 > **Zero storefront or admin core modifications.** This repository contains **only** the `VirtualTryOn_FashionAI` module. It does **not** include any storefront theme or admin catalog manager code, and contains **no** API keys or secrets.
 
+## What's New in `v2.2.0`
+- **100% Universal — Zero Store-Specific Hardcodes**
+  - Removed all K-Cart–specific attribute names, category IDs, swatch selectors, and modal IDs from module code.
+  - Added **Stores → Configuration → Virtual Try-On → Catalogue & Attribute Mapping** (`color_attribute`, `size_attribute`, `garment_type_attribute`, `color_images_attribute`, `male/female/kids/unisex_category_ids`, `custom_swatch_selectors`, `custom_admin_modal_id`).
+  - Added standard Magento configurable product child image lookup when no custom JSON color-image map is set.
+  - Auto-infers gender & garment type from category/product names when IDs or custom attributes are left blank.
+- **Code Cleanup & `composer.json` Fixes**
+  - Fixed invalid PSR-4 namespace (`VirtualTryOn\FashionAI\`), added PHP `8.4`/`8.5` support and `magento/module-media-storage`, synced version, and removed unused constructor injections across `SizeRecommendationManagement`, `ImageValidator`, and `RecommendationManagement`.
+- **Reverted** the temporary Admin Color Picker Studio (`admin_widget.phtml` and `virtual-tryon-persistent.js` kept clean).
+
 ## What's New in `v2.1.0`
 - **Multi-Stage Try-On Loading Bar**
   - Animated dual-ring gold/obsidian spinner, live percentage pill (`0%` → `100%`), glowing gradient track with sliding sheen, and 4-stage indicator (`Upload` → `Match Color` → `AI Render` → `Complete`).

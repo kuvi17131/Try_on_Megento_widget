@@ -6,15 +6,22 @@ namespace VirtualTryOn\FashionAI\Block\Adminhtml;
 use Magento\Backend\Block\Template;
 use Magento\Backend\Block\Template\Context;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use VirtualTryOn\FashionAI\Model\Config;
 
 class ProductToggle extends Template
 {
     public function __construct(
         Context $context,
         private readonly CollectionFactory $productCollectionFactory,
+        private readonly Config $config,
         array $data = []
     ) {
         parent::__construct($context, $data);
+    }
+
+    public function getCustomAdminModalId(): string
+    {
+        return $this->config->getCustomAdminModalId();
     }
 
     public function getProductTryonMap(): array

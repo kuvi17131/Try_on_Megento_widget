@@ -8,8 +8,6 @@ use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Filesystem;
-use VirtualTryOn\FashionAI\Model\AiClient;
-use VirtualTryOn\FashionAI\Model\Config;
 
 class ImageValidator
 {
@@ -31,8 +29,6 @@ class ImageValidator
     public function __construct(
         private readonly ResourceConnection $resourceConnection,
         private readonly Filesystem $filesystem,
-        private readonly Config $config,
-        private readonly AiClient $aiClient,
         private readonly ProductRepositoryInterface $productRepository
     ) {
     }
